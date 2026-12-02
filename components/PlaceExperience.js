@@ -8,7 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useApp } from '../context/AppContext';
 import { usePlaceDetails } from '../hooks/usePlaceDetails';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { pesquisarPontos, pontoInicial, categoriaVisual } from '../services/explore';
+import { pesquisarPontos, pontoInicial, proximoPonto, categoriaVisual } from '../services/explore';
 import { usePointPhoto } from '../hooks/usePointPhoto';
 import { useRefreshCatalog } from '../hooks/useRefreshCatalog';
 import { avisar } from '../services/notify';
@@ -18,6 +18,7 @@ import PlaceMore from './PlaceMore';
 
 const AZUL = '#0097b2';
 const DRIVER_NATIVO = Platform.OS !== 'web';
+const DISTANCIA_AVANCO = 64;
 
 export default function PlaceExperience({ localInicial = null, pontoId = null, aoVoltar = null, aoSelecionar = null, aoMudarAba }) {
   const { pontos, user, carregandoPontos, erroPontos, carregarPontos, alternarFavorito } = useApp();
@@ -29,13 +30,14 @@ export default function PlaceExperience({ localInicial = null, pontoId = null, a
   const [pesquisando, setPesquisando] = useState(false);
   const [dicaAberta, setDicaAberta] = useState(false);
   const [indiceDica, setIndiceDica] = useState(0);
-  const [historiaAberta, setHistoriaAberta] = useState(false);
+  const [paginaAberta, setPaginaAberta] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const sugestao = pontoInicial(pontos);
   const id = selecionado || pontoId || localInicial?.id || sugestao?.id;
   const base = pontos.find(p => p.id === id) || (localInicial?.id === id ? localInicial : null);
   const detalhes = usePlaceDetails(id, base);
   const local = detalhes.ponto;
+  const proximo = !aoVoltar && !pontoId && !localInicial && local ? proximoPonto(pontos, id) : null;
   const foto = usePointPhoto(local?.imagemUrl, 960);
   useRefreshCatalog();
   const fotoDisponivel = Boolean(foto.uri);
@@ -50,7 +52,7 @@ export default function PlaceExperience({ localInicial = null, pontoId = null, a
   const dicaAnim = useAnimationValue(0);
 
   useFocusEffect(useCallback(() => {
-    if (!id || reduzido === null || historiaAberta) return;
+    if (!id || reduzido === null || paginaAberta) return;
     fade.setValue(reduzido ? 1 : 0);
     imagemFade.setValue(reduzido ? 1 : 0);
     zoom.setValue(1);
@@ -64,7 +66,7 @@ export default function PlaceExperience({ localInicial = null, pontoId = null, a
     entrada.start(); fotoEntrada.start(); movimento.start();
     const assinatura = AppState.addEventListener('change', estado => { if (estado === 'active') movimento.start(); else movimento.stop(); });
     return () => { entrada.stop(); fotoEntrada.stop(); movimento.stop(); assinatura.remove(); };
-  }, [id, reduzido, historiaAberta, fade, imagemFade, zoom]));
+  }, [id, reduzido, paginaAberta, fade, imagemFade, zoom]));
 
   useEffect(() => {
     const animacao = Animated.timing(dicaAnim, { toValue: dicaAberta ? 1 : 0, duration: reduzido ? 0 : dicaAberta ? 260 : 180, easing: Easing.out(Easing.cubic), useNativeDriver: DRIVER_NATIVO });
@@ -72,7 +74,7 @@ export default function PlaceExperience({ localInicial = null, pontoId = null, a
   }, [dicaAberta, reduzido, dicaAnim]);
 
   const escolher = ponto => {
-    setSelecionado(ponto.id); setBusca(''); setPesquisando(false); setDicaAberta(false); setIndiceDica(0); setHistoriaAberta(false);
+    setSelecionado(ponto.id); setBusca(''); setPesquisando(false); setDicaAberta(false); setIndiceDica(0); setPaginaAberta(null);
     Keyboard.dismiss(); aoSelecionar?.(ponto);
   };
   const favoritar = async () => {
@@ -81,6 +83,7 @@ export default function PlaceExperience({ localInicial = null, pontoId = null, a
     try { await alternarFavorito(id); } catch (err) { avisar('Favoritos', err.message); } finally { setSalvando(false); }
   };
   const fecharBusca = () => { setPesquisando(false); Keyboard.dismiss(); };
+  const abrirPagina = pagina => { fecharBusca(); setPaginaAberta(pagina); };
 
   return <View style={styles.container}>
     <StatusBar hidden={false} barStyle="light-content" />
@@ -89,7 +92,10 @@ export default function PlaceExperience({ localInicial = null, pontoId = null, a
         onError={foto.aoErro} onLoad={() => { Animated.timing(imagemFade, { toValue: 1, duration: reduzido ? 0 : 600, useNativeDriver: DRIVER_NATIVO }).start(); }} /> : <View style={styles.reservaFoto}><Ionicons name="compass-outline" size={84} color="#3a7685" /><Text style={styles.textoReserva}>{local ? 'Foto indisponível' : 'Descubra Salvador'}</Text>{foto.falhou && <TouchableOpacity onPress={foto.tentar}><Text style={styles.textoReserva}>Tentar carregar foto</Text></TouchableOpacity>}</View>}
       <View pointerEvents="none" style={styles.escurecer} />
       <View pointerEvents="none" style={styles.gradiente} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.conteudoScroll, { minHeight: Math.max(0, height - alturaNav), paddingTop: insets.top + 170 }]}
+      <ScrollView key={id} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.conteudoScroll, { minHeight: Math.max(0, height - alturaNav) + (proximo ? DISTANCIA_AVANCO : 0), paddingTop: insets.top + 170 }]}
+        scrollEventThrottle={32} onScroll={proximo && !pesquisando && !dicaAberta && !paginaAberta ? ({ nativeEvent: e }) => {
+          if (e.contentOffset.y > 0 && e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 8) escolher(proximo);
+        } : undefined}
         onScrollBeginDrag={fecharBusca} keyboardShouldPersistTaps="handled">
         <View style={styles.espacoFoto} />
         {local ? <Animated.View style={{ opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
@@ -99,23 +105,33 @@ export default function PlaceExperience({ localInicial = null, pontoId = null, a
           <Text style={styles.resumo}>{local.resumo || local.historiaResumida || 'Conheça este ponto turístico de Salvador.'}</Text>
           {foto.falhou && <TouchableOpacity onPress={foto.tentar} style={styles.avisoErro}><Text style={styles.avisoErroTexto}>Tentar carregar a foto novamente</Text></TouchableOpacity>}
           {detalhes.erro ? <TouchableOpacity onPress={detalhes.tentarNovamente} style={styles.avisoErro}><Text style={styles.avisoErroTexto}>Não foi possível atualizar os detalhes. Toque para tentar novamente.</Text></TouchableOpacity> : null}
-          <View style={styles.acoesLocal}><TouchableOpacity style={styles.saibaMais} onPress={() => { fecharBusca(); setHistoriaAberta(true); }} accessibilityRole="button" accessibilityLabel={'Saiba mais sobre ' + local.nome}>
+          <View style={styles.acoesLocal}><TouchableOpacity style={styles.saibaMais} onPress={() => abrirPagina('menu')} accessibilityRole="button" accessibilityLabel={'Saiba mais sobre ' + local.nome}>
             <Text style={styles.saibaMaisTexto}>Saiba mais</Text><Ionicons name="arrow-forward" size={22} color="#ffffff" />
           </TouchableOpacity><TouchableOpacity onPress={favoritar} disabled={salvando} style={styles.favoritoBotao} accessibilityRole="button" accessibilityLabel={(user?.favoritos?.includes(id) ? 'Remover ' : 'Adicionar ') + local.nome + (user?.favoritos?.includes(id) ? ' dos favoritos' : ' aos favoritos')} accessibilityState={{ selected: Boolean(user?.favoritos?.includes(id)), busy: salvando }}>
             {salvando ? <ActivityIndicator color="#ffffff" /> : <Ionicons name={user?.favoritos?.includes(id) ? 'heart' : 'heart-outline'} size={25} color="#ffffff" />}
           </TouchableOpacity></View>
+          <TouchableOpacity style={styles.abrirComentarios} onPress={() => abrirPagina('comentarios')} accessibilityRole="button">
+            <Ionicons name="chatbubble-ellipses-outline" size={19} color="#ffffff" />
+            <Text style={styles.comentariosTexto}>Comentários</Text>
+          </TouchableOpacity>
           <View style={styles.tipos}>
             {(categorias.length ? categorias : ['Ponto turístico']).map((cat, indice) => {
               const tipo = categoriaVisual(cat);
               return <View key={cat + indice} style={styles.tipo}><Ionicons name={tipo.icone} size={23} color={AZUL} /><Text style={styles.tipoTexto}>{tipo.titulo}</Text></View>;
             })}
           </View>
+          {proximo && <TouchableOpacity style={styles.proximoLocal} onPress={() => escolher(proximo)}
+            accessibilityRole="button" accessibilityLabel={`Próximo ponto: ${proximo.nome}`}>
+            <Ionicons name="chevron-up" size={19} color="#a6edf6" />
+            <Text style={styles.bairro}>Deslize para cima · Próximo ponto</Text>
+          </TouchableOpacity>}
         </Animated.View> : <View style={styles.vazio}>
           {carregandoPontos || detalhes.carregando ? <ActivityIndicator color={AZUL} size="large" /> : <Ionicons name="compass-outline" size={40} color={AZUL} />}
           <Text style={styles.nomeVazio}>{carregandoPontos || detalhes.carregando ? 'Buscando lugares…' : 'Vamos explorar Salvador?'}</Text>
           <Text style={styles.resumo}>{erroPontos || detalhes.erro || 'Os pontos turísticos aparecerão aqui assim que estiverem disponíveis.'}</Text>
           {!carregandoPontos && <TouchableOpacity style={styles.saibaMais} onPress={id ? detalhes.tentarNovamente : carregarPontos}><Text style={styles.saibaMaisTexto}>Tentar novamente</Text></TouchableOpacity>}
         </View>}
+        {proximo && <View style={styles.areaDeAvanco} />}
       </ScrollView>
     </View>
 
@@ -150,14 +166,18 @@ export default function PlaceExperience({ localInicial = null, pontoId = null, a
       </TouchableOpacity>
     </View>}
 
-    {historiaAberta && local && <PlaceMore local={local} foto={local.imagemUrl} reduzido={reduzido !== false}
+    {paginaAberta && local && <PlaceMore local={local} foto={local.imagemUrl} reduzido={reduzido !== false} paginaInicial={paginaAberta}
       carregando={detalhes.carregando} erro={detalhes.erro} aoTentar={detalhes.tentarNovamente}
-      aoVoltar={() => setHistoriaAberta(false)} aoMudarAba={aoMudarAba} favoritado={Boolean(user?.favoritos?.includes(id))} aoFavoritar={favoritar} salvando={salvando} />}
+      aoVoltar={() => setPaginaAberta(null)} aoMudarAba={aoMudarAba} favoritado={Boolean(user?.favoritos?.includes(id))} aoFavoritar={favoritar} salvando={salvando} />}
     <Navbar abaAtiva="explore" aoMudarAba={aoMudarAba} />
   </View>;
 }
 
 const styles = StyleSheet.create({
+  abrirComentarios: { borderRadius: 20, minHeight: 44, paddingHorizontal: 13, marginBottom: 8, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 7, backgroundColor: 'rgba(8,36,46,0.58)' },
+  comentariosTexto: { color: '#fff', fontWeight: '700', fontSize: 14, lineHeight: 20, flexShrink: 1 },
+  proximoLocal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 46, marginTop: 12, flexWrap: 'wrap' },
+  areaDeAvanco: { height: DISTANCIA_AVANCO },
   container: { flex: 1, backgroundColor: '#071c24' },
   cenario: { position: 'absolute', top: 0, right: 0, left: 0, overflow: 'hidden' },
   imagem: { position: 'absolute', top: -8, bottom: -8, right: -8, left: -8, width: '105%', height: '105%' },

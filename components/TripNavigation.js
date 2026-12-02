@@ -11,12 +11,13 @@ import { useLiveLocation } from '../hooks/useLiveLocation';
 import { usePointPhoto } from '../hooks/usePointPhoto';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useRouteLeg } from '../hooks/useRouteLeg';
-import { chegadaConfirmada, dinheiro, enriquecerParada, fimDaVisita, posicaoNoTrajeto, progressoDoRoteiro } from '../services/trip';
+import { chegadaConfirmada, dicaDaParada, dinheiro, enriquecerParada, fimDaVisita, posicaoNoTrajeto, progressoDoRoteiro } from '../services/trip';
 import { coordenadaValida, distanciaKm, formatarDistancia } from '../services/nearby';
 import { avisar, confirmar } from '../services/notify';
 import { TripState } from './TripDetail';
 import Navbar from './Navbar';
 import { useNavbarHeight } from '../hooks/useNavbarHeight';
+import TripPhoto from './TripPhoto';
 
 const RouteMap = lazy(() => import('./RouteMap'));
 const NATIVO = Platform.OS !== 'web';
@@ -53,6 +54,7 @@ function Navegacao({ trip, aoVoltar, aoAbrirLocal, aoMudarAba }) {
   const ancorar = useCallback(ponto => setAncora(atual => atual && Math.abs(atual.x - ponto.x) < 1 && Math.abs(atual.y - ponto.y) < 1 ? atual : ponto), []);
   const moverMapa = useCallback(() => setSeguindo(false), []);
   const fim = fimDaVisita(p.chegouEm, parada.duracaoMinutos);
+  const dica = dicaDaParada(parada, chegou && p.chegouEm ? hora(new Date(p.chegouEm)) : parada.inicio);
   const restantesVisita = fim ? Math.max(0, Math.ceil((fim.getTime() - agora) / 60000)) : null;
   const distanciaReta = coordenadaValida(gps.coords) && coordenadaValida(parada) ? distanciaKm(gps.coords, parada) : null;
   const pontoFresco = gps.coords && agora - gps.coords.timestamp < 25000 && gps.status === 'concedida';
@@ -128,12 +130,15 @@ function Navegacao({ trip, aoVoltar, aoAbrirLocal, aoMudarAba }) {
             {!foto.uri && <View style={styles.fotoReserva}><Ionicons name={parada.tipo === 'almoco' ? 'restaurant-outline' : 'image-outline'} size={35} color="#9fd9e2" />{foto.falhou && <TouchableOpacity onPress={foto.tentar}><Text style={styles.fotoRetry}>Tentar carregar foto</Text></TouchableOpacity>}</View>}
             <View pointerEvents="none" style={styles.fotoSombra} /><View style={styles.fotoRodape}><View style={{ flex: 1 }}><Text style={styles.fotoNome}>{nomeParada}</Text><Text style={styles.fotoBairro}>{parada.bairro || (parada.tipo === 'almoco' ? 'Pausa para comer' : 'Salvador')}</Text></View>{parada.pontoId && <TouchableOpacity style={styles.saibaMais} onPress={() => aoAbrirLocal({ id: parada.pontoId })}><Text style={styles.saibaMaisTexto}>Saiba mais ↗</Text></TouchableOpacity>}</View>
           </ImageBackground>
+          <Text style={styles.legendaMenor}>{dica}</Text>
           <View style={styles.tempoLinha}><Ionicons name="time-outline" size={23} color="#234853" /><View style={{ flex: 1 }}><Text style={styles.tempoTitulo}>Tempo sugerido: {parada.duracaoMinutos} min</Text><Text style={styles.texto}>{fim ? `Aproveite até ${hora(fim)}${restantesVisita ? ' · ' + restantesVisita + ' min restantes' : ' · Tempo sugerido concluído'}` : 'Aproveite sua visita no seu ritmo.'}</Text></View></View>
           {p.chegadaManual && <Text style={styles.legendaMenor}>Chegada confirmada por você.</Text>}
           {proxima && <Text style={styles.proxima}>Próximo: {proxima.tipo === 'almoco' && !proxima.localConfirmado ? 'Pausa para almoço' : proxima.nome}</Text>}
           <TouchableOpacity style={styles.botaoPrincipal} onPress={() => acao(pausado ? 'retomar' : 'proximo')} disabled={salvando}><Text style={styles.botaoPrincipalTexto}>{salvando ? 'Salvando…' : pausado ? 'Retomar roteiro' : proxima ? 'Ir para o próximo ponto' : 'Concluir este dia'}</Text><Ionicons name="arrow-forward" size={20} color="#ffffff" /></TouchableOpacity>
         </Animated.View> : <>
           <View style={styles.alca} /><Text style={styles.legenda}>PRÓXIMA PARADA</Text><Text style={styles.nome}>{nomeParada}</Text><Text style={styles.texto}>{parada.bairro || (semRestaurante ? 'Escolha um restaurante nesta região' : 'Salvador')} · {dinheiro(parada.custoGrupo)} para o grupo</Text>
+          {foto.uri && <View style={{ marginTop: 9 }}><TripPhoto foto={foto} nome={nomeParada} /></View>}
+          <Text style={styles.legendaMenor}>{dica}</Text>
           {localNaRota && pontoFresco && <View style={styles.estatisticas}><Text style={styles.estatistica}>~{Math.max(1, Math.ceil(localNaRota.segundosRestantes / 60))} min</Text><Text style={styles.estatistica}>{formatarDistancia(localNaRota.distanciaRestante / 1000)}</Text><Text style={styles.estatistica}>Chegada ~{hora(new Date(agora + localNaRota.segundosRestantes * 1000))}</Text></View>}
           {!localNaRota && distanciaReta != null && <Text style={styles.legendaMenor}>{formatarDistancia(distanciaReta)} em linha reta até a região da parada.</Text>}
           {(!pontoFresco || gps.erro) && andando && <TouchableOpacity onPress={gps.atualizar}><Text style={styles.aviso}>{gps.erro || 'Aguardando um sinal recente do GPS. Toque para tentar novamente.'}</Text></TouchableOpacity>}

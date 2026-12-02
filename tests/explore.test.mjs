@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pesquisarPontos, pontoInicial, categoriaVisual } from '../services/explore.js';
+import { pesquisarPontos, pontoInicial, proximoPonto, categoriaVisual } from '../services/explore.js';
 
 const pontos = [
   { id: 'itapua', nome: 'Farol de Itapuã', bairro: 'Itapuã', imagemUrl: 'https://example.com/itapua.jpg' },
@@ -29,4 +29,11 @@ test('categorias têm rótulos legíveis e preservam categorias desconhecidas', 
   assert.equal(categoriaVisual('cultural').titulo, 'Cultural');
   assert.equal(categoriaVisual('museu').titulo, 'Museu');
   assert.equal(categoriaVisual('Arquitetura').titulo, 'Arquitetura');
+});
+
+test('Explorar avança na ordem do catálogo e volta ao primeiro após o último', () => {
+  assert.equal(proximoPonto(pontos, 'barra')?.id, 'museu');
+  assert.equal(proximoPonto(pontos, 'museu')?.id, 'itapua');
+  assert.equal(proximoPonto(pontos, 'removido')?.id, 'itapua');
+  assert.equal(proximoPonto(pontos.slice(0, 1), 'itapua'), null);
 });

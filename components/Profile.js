@@ -4,6 +4,7 @@ import Text from './AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Navbar from './Navbar';
+import ProfileAvatar from './ProfileAvatar';
 import { avisar } from '../services/notify';
 import { interessesApi } from '../services/adapters';
 import { alternarPreferencia, opcoesPreferencias } from '../services/profile';
@@ -61,9 +62,7 @@ export default function Profile({
       <ScrollView contentContainerStyle={[styles.conteudo, { paddingBottom: alturaNav + 30 }]} showsVerticalScrollIndicator={false}>
         {/* Card do usuário */}
         <View style={styles.cardUsuario}>
-          <View style={styles.avatar}>
-            <Ionicons name="person" size={48} color="#ffffff" />
-          </View>
+          <ProfileAvatar nome={nome} />
           <Text style={styles.nome}>{nome}</Text>
           <Text style={styles.email}>{email}</Text>
 
@@ -179,15 +178,6 @@ const styles = StyleSheet.create({
   conteudo: { padding: 20, paddingBottom: 130, gap: 18 },
 
   cardUsuario: { backgroundColor: '#f5f5f5', borderRadius: 20, paddingVertical: 32, paddingHorizontal: 20, alignItems: 'center', minHeight: 330, justifyContent: 'center' },
-  avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: '#0097b2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
   nome: { fontSize: 22, fontWeight: 'bold', color: '#333333', textAlign: 'center', maxWidth: '100%', flexShrink: 1, lineHeight: 29, flexWrap: 'wrap', minWidth: 0, includeFontPadding: true, width: '100%' },
   email: { fontSize: 14, color: '#666666', marginTop: 4, textAlign: 'center', maxWidth: '100%', flexShrink: 1, lineHeight: 21, flexWrap: 'wrap', minWidth: 0, includeFontPadding: true, width: '100%' },
   divisor: { width: '100%', height: 1, backgroundColor: '#e0e0e0', marginVertical: 24 },

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chegadaConfirmada, fimDaVisita, tarefasDoDia, posicaoNoTrajeto, enriquecerParada } from '../services/trip.js';
+import { chegadaConfirmada, dicaDaParada, fimDaVisita, tarefasDoDia, posicaoNoTrajeto, enriquecerParada, resumoDoDia } from '../services/trip.js';
 import { createApiClient } from '../services/api.js';
 import { adaptarRoteiro } from '../services/adapters.js';
 
@@ -31,6 +31,25 @@ test('o progresso na geometria escolhe a próxima manobra e detecta desvio sem c
   assert.equal(posicao.instrucao, 'Vire à direita');
   assert.ok(posicaoNoTrajeto(rota, { latitude: 0.01, longitude: 0.01 }).distanciaDaRota > 75);
   assert.equal(posicaoNoTrajeto({ geometria: null }, { latitude: 0, longitude: 0 }), null);
+});
+test('dicas usam o horário da visita e o resumo acompanha as paradas do dia', () => {
+  const dique = { nome: 'Dique do Tororó', inicio: '09:00' };
+  const farol = { nome: 'Farol da Barra', inicio: '16:30' };
+  assert.match(dicaDaParada(dique), /caminhada matinal/);
+  assert.match(dicaDaParada(dique, '14:00'), /sombra/);
+  assert.match(dicaDaParada(farol), /pôr do sol/);
+  assert.match(dicaDaParada(farol, '09:00'), /funcionamento/);
+  const resumo = resumoDoDia([{ nome: 'Praia do Porto da Barra' }, { nome: 'Sorveteria da Ribeira' }, { nome: 'Pelourinho' }, farol]);
+  for (const dica of [/roupa de praia/, /dinheiro/, /pertences/, /fim da tarde/]) assert.match(resumo, dica);
+  assert.doesNotMatch(resumoDoDia([dique]), /dinheiro|roupa de praia/);
+});
+test('dicas do catálogo podem chegar como lista e preservam as dicas salvas se a lista estiver vazia', () => {
+  const parada = { nome: 'Museu', pontoId: 'museu', dicas: 'Confira a programação.' };
+  const ponto = { id: 'museu', dicas: [' Veja a exposição. ', '', null, 'Leve água.'] };
+  assert.equal(dicaDaParada(enriquecerParada(parada, [ponto])), 'Veja a exposição. Leve água.');
+  assert.equal(dicaDaParada(enriquecerParada(parada, [{ ...ponto, dicas: [' '] }])), 'Confira a programação.');
+  assert.equal(dicaDaParada({ ...parada, dicas: [' Veja a exposição. '] }), 'Veja a exposição.');
+  assert.match(dicaDaParada({ ...parada, dicas: false }), /funcionamento/);
 });
 test('resumos e chamadas de progresso mantêm usuário, versão e parada correta', async () => {
   const resumo = adaptarRoteiro({ _id: 'r', nome: 'Passeio', resumo: { dias: 2, horaInicio: '09:00', horaFim: '18:00', pontos: ['Pelourinho', 'Farol'] } });
