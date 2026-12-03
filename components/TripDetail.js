@@ -11,6 +11,7 @@ import Navbar from './Navbar';
 import { useNavbarHeight } from '../hooks/useNavbarHeight';
 import { usePointPhoto } from '../hooks/usePointPhoto';
 import TripPhoto from './TripPhoto';
+import RestaurantCard from './RestaurantCard';
 import TripTimeline, { usePosicoesDasParadas, xDaParada, yDoMarcador } from './TripTimeline';
 
 export default function TripDetail({ roteiroId, aoVoltar, aoIniciar, aoAbrirLocal, aoMudarAba }) {
@@ -87,8 +88,9 @@ function ParadasDoDia({ dia, diaIndex, pontos, progresso, transporte, aoAbrirLoc
 function CartaoParada({ parada, concluida, aoAbrirLocal }) {
   const foto = usePointPhoto(parada.imagemUrl, 640);
   const almoco = parada.tipo === 'almoco';
+  if (almoco) return <View style={[styles.card, {borderLeftWidth:5,borderLeftColor:'#ed842e',backgroundColor:'#fff8ef'}]}><Text style={styles.horario}>{parada.inicio} — {parada.fim}</Text><Text style={styles.tituloCard}>Pausa para almoço</Text><Text style={styles.textoCard}>{parada.duracaoMinutos} min · Escolha uma das sugestões</Text>{(parada.restaurantes || []).map(r => <RestaurantCard key={r.id} restaurante={r} />)}{!parada.restaurantes?.length && <Text style={styles.avisoTexto}>Sem restaurantes cadastrados nesta região e faixa de preço.</Text>}</View>;
   return <View style={styles.card}>
-    {(!almoco || foto.uri) && <TripPhoto foto={foto} nome={parada.nome} />}
+    <TripPhoto foto={foto} nome={parada.nome} />
     <View style={styles.cardTopo}>
       <Text style={styles.horario}>{`${parada.inicio} — ${parada.fim}`}</Text>
       {concluida && <Text style={styles.concluido}>Concluído</Text>}
@@ -97,7 +99,7 @@ function CartaoParada({ parada, concluida, aoAbrirLocal }) {
     <Text style={styles.textoCard}>{parada.duracaoMinutos} min de {almoco ? 'pausa para comer' : 'visita'} · {dinheiro(parada.custoGrupo)} para o grupo</Text>
     {almoco && !parada.localConfirmado && <Text style={styles.avisoTexto}>Escolha um restaurante nesta região durante o passeio.</Text>}
     <Text style={styles.avisoTexto}>{dicaDaParada(parada)}</Text>
-    {parada.pontoId && <TouchableOpacity onPress={() => aoAbrirLocal({ id: parada.pontoId })}><Text style={styles.link}>Saiba mais sobre o ponto ↗</Text></TouchableOpacity>}
+    {Boolean(parada.pontoId) && <TouchableOpacity onPress={() => aoAbrirLocal({ id: parada.pontoId })}><Text style={styles.link}>Saiba mais sobre o ponto ↗</Text></TouchableOpacity>}
   </View>;
 }
 

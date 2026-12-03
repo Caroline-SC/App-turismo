@@ -11,6 +11,7 @@ import { avisar } from '../services/notify';
 import Navbar from './Navbar';
 import HistoryReader from './HistoryReader';
 import PlaceComments from './PlaceComments';
+import { RestaurantList } from './Restaurants';
 import { useNavbarHeight } from '../hooks/useNavbarHeight';
 
 const TourMap = lazy(() => import('./TourMap'));
@@ -65,7 +66,8 @@ export default function PlaceMore({ local, foto, reduzido, carregando, erro, aoT
               <View style={styles.opcaoIcone}><Ionicons name="chatbubbles-outline" size={27} color="#75dfed" /></View>
               <View style={styles.opcaoTextos}><Text style={styles.opcaoTitulo}>Comentários</Text><Text style={styles.opcaoResumo}>Veja fotos, dicas e relatos de quem já visitou.</Text></View><Ionicons name="arrow-forward" size={22} color="#75dfed" />
             </TouchableOpacity>
-          </ScrollView> : pagina === 'historia' ? <HistoryReader key={local.id} local={local} carregando={carregando} erro={erro} aoTentar={aoTentar} />
+            <TouchableOpacity style={styles.opcao} onPress={() => setPagina('restaurantes')} accessibilityRole="button"><View style={styles.opcaoIcone}><Ionicons name="restaurant-outline" size={27} color="#ffae68" /></View><View style={styles.opcaoTextos}><Text style={styles.opcaoTitulo}>Restaurantes próximos</Text><Text style={styles.opcaoResumo}>Encontre onde comer perto deste ponto.</Text></View><Ionicons name="arrow-forward" size={22} color="#ffae68" /></TouchableOpacity>
+          </ScrollView> : pagina === 'restaurantes' ? <RestaurantList pontoInicial={local} /> : pagina === 'historia' ? <HistoryReader key={local.id} local={local} carregando={carregando} erro={erro} aoTentar={aoTentar} />
             : pagina === 'comentarios' ? <PlaceComments key={local.id} local={local} /> : <ComoChegar local={local} />}
         </Animated.View>
       </View>

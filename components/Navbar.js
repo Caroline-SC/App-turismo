@@ -11,6 +11,7 @@ const COR_INATIVA = '#666666';
 const abas = [
   { id: 'home', label: 'Início', icone: 'home-outline', iconeAtivo: 'home' },
   { id: 'explore', label: 'Explorar', icone: 'compass-outline', iconeAtivo: 'compass' },
+  { id: 'restaurants', label: 'Restaurantes', icone: 'restaurant-outline', iconeAtivo: 'restaurant' },
   { id: 'itinerary', label: 'Roteiro IA', icone: 'sparkles-outline', iconeAtivo: 'sparkles' },
   { id: 'profile', label: 'Perfil', icone: 'person-outline', iconeAtivo: 'person' },
 ];

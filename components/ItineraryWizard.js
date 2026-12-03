@@ -56,6 +56,9 @@ export default function ItineraryWizard({ pontos, carregandoPontos, erroPontos, 
         <Ionicons name={op.id === 'a_pe' ? 'walk-outline' : 'car-outline'} size={26} color="#0097b2" /><View style={{ flex: 1 }}><Text style={styles.localNome}>{op.nome}</Text><Text style={styles.ajuda}>{op.detalhe}</Text></View><Ionicons name={dados.transporte === op.id ? 'radio-button-on' : 'radio-button-off'} size={22} color="#0097b2" />
       </TouchableOpacity>)}</View>}
       {etapa === 6 && <>
+        <Text style={styles.rotulo}>Qual é o orçamento total do roteiro? (opcional)</Text>
+        <TextInput accessibilityLabel="Orçamento total do roteiro" style={styles.input} value={dados.orcamento || ''} onChangeText={v => alterar('orcamento', v)} keyboardType="decimal-pad" placeholder="R$ 0,00" />
+        <Text style={styles.ajuda}>Valor para todo o grupo, incluindo visitas e refeições. Deixe em branco para receber sugestões de três faixas de preço.</Text>
         <Text style={styles.rotulo}>Nome do roteiro (opcional)</Text>
         <TextInput accessibilityLabel="Nome do roteiro" style={styles.input} value={dados.nome} onChangeText={v => alterar('nome', v)} maxLength={120} placeholder="Ex.: Férias em Salvador" returnKeyType="done" />
         <SeletorNumero titulo="Quantidade de dias" singular="dia" plural="dias" valor={dados.dias} maximo={14} alterar={v => alterar('dias', v)} />

@@ -143,9 +143,9 @@ function Navegacao({ trip, aoVoltar, aoAbrirLocal, aoMudarAba }) {
           {!localNaRota && distanciaReta != null && <Text style={styles.legendaMenor}>{formatarDistancia(distanciaReta)} em linha reta até a região da parada.</Text>}
           {(!pontoFresco || gps.erro) && andando && <TouchableOpacity onPress={gps.atualizar}><Text style={styles.aviso}>{gps.erro || 'Aguardando um sinal recente do GPS. Toque para tentar novamente.'}</Text></TouchableOpacity>}
           {rota.carregando && <ActivityIndicator color={AZUL} style={{ marginVertical: 8 }} />}
-          {rota.erro && <TouchableOpacity onPress={rota.recalcular}><Text style={styles.aviso}>{rota.erro} Toque para tentar novamente.</Text></TouchableOpacity>}
+          {Boolean(rota.erro) && <TouchableOpacity onPress={rota.recalcular}><Text style={styles.aviso}>{rota.erro} Toque para tentar novamente.</Text></TouchableOpacity>}
           {localNaRota?.distanciaDaRota > 75 && andando && <Text style={styles.aviso}>Você está fora do trajeto. Recalculando o caminho…</Text>}
-          {trip.erroAcao && <Text style={styles.aviso}>{trip.erroAcao}</Text>}
+          {Boolean(trip.erroAcao) && <Text style={styles.aviso}>{trip.erroAcao}</Text>}
           {p.status === 'pronto' || pausado ? <TouchableOpacity style={styles.botaoPrincipal} onPress={() => acao(pausado ? 'retomar' : 'iniciar', { dia: p.dia })} disabled={salvando}><Text style={styles.botaoPrincipalTexto}>{pausado ? 'Retomar roteiro' : 'Iniciar roteiro'}</Text></TouchableOpacity> : <>
             {semRestaurante && <TouchableOpacity style={styles.botaoPrincipal} onPress={() => abrirMapa(true)}><Ionicons name="restaurant-outline" size={20} color="#ffffff" /><Text style={styles.botaoPrincipalTexto}>Escolher onde comer</Text></TouchableOpacity>}
             <View style={styles.acoes}><TouchableOpacity onPress={aoVoltar} style={styles.botaoSecundario}><Text style={styles.botaoSecundarioTexto}>Ver roteiro</Text></TouchableOpacity><TouchableOpacity onPress={confirmarChegada} disabled={salvando} style={styles.botaoSecundario}><Text style={styles.botaoSecundarioTexto}>{salvando ? 'Salvando…' : semRestaurante ? 'Estou no restaurante' : 'Já estou aqui'}</Text></TouchableOpacity></View>

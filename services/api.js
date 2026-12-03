@@ -39,6 +39,7 @@ export function createApiClient({ baseUrl, fetchImpl = (url, options) => fetch(u
     fotoPerfil: () => request('/users/profile/avatar', { timeout: 30000 }),
     salvarFotoPerfil: foto => request('/users/profile/avatar', { method: 'PUT', body: { foto }, timeout: 45000 }),
     pontos: (busca = '') => request(`/pontos?resumo=true${busca ? `&busca=${encodeURIComponent(busca)}` : ''}`, { auth: false }),
+    restaurantes: () => request('/restaurantes', { auth: false }),
     ponto: id => request(`/pontos/${encodeURIComponent(id)}`, { auth: false }),
     comentarios: (id, pagina = 1) => request(`/pontos/${encodeURIComponent(id)}/comentarios?pagina=${pagina}`),
     publicarComentario: (id, body) => request(`/pontos/${encodeURIComponent(id)}/comentarios`, { method: 'POST', body, timeout: 60000 }),

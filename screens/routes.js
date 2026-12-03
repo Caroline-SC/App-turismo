@@ -6,6 +6,7 @@ const Login = carregarTela(() => import('../components/Login'));
 const Register = carregarTela(() => import('../components/Register'));
 const Home = carregarTela(() => import('../components/Home'));
 const Explore = carregarTela(() => import('../components/Explore'));
+const Restaurants = carregarTela(() => import('../components/Restaurants'));
 const Profile = carregarTela(() => import('../components/Profile'));
 const Itinerary = carregarTela(() => import('../components/Itinerary'));
 const PlaceDetail = carregarTela(() => import('../components/PlaceDetail'));
@@ -17,7 +18,7 @@ function carregarTela(loader) {
   return function TelaSobDemanda(props) { return <Suspense fallback={null}><Tela {...props} /></Suspense>; };
 }
 
-const destinos = { home: '/home', explore: '/explore', profile: '/profile', itinerary: '/itinerary' };
+const destinos = { home: '/home', explore: '/explore', profile: '/profile', itinerary: '/itinerary', restaurants: '/restaurants' };
 const mudarAba = aba => router.replace(destinos[aba] || '/home');
 const abrirLocal = local => router.push({ pathname: '/place/[id]', params: { id: local.id } });
 function Protegida({ children }) {
@@ -42,6 +43,7 @@ export function RegisterScreen() {
 }
 export function HomeScreen() { return <Protegida><Home aoMudarAba={mudarAba} aoAbrirLocal={abrirLocal} /></Protegida>; }
 export function ExploreScreen() { return <Protegida><Explore aoMudarAba={mudarAba} /></Protegida>; }
+export function RestaurantsScreen() { return <Protegida><Restaurants aoMudarAba={mudarAba} /></Protegida>; }
 const abrirRoteiro = id => router.push({ pathname: '/trip/[id]', params: { id } });
 export function ItineraryScreen() { return <Protegida><Itinerary aoMudarAba={mudarAba} aoAbrirRoteiro={abrirRoteiro} /></Protegida>; }
 export function TripScreen() {
